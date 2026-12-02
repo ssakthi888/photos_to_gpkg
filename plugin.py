@@ -13,7 +13,7 @@ from .exporter import (
 
 class ExportPhotosTask(QgsTask):
     def __init__(self, params, iface):
-        super().__init__("Exporting Photos to GPKG", QgsTask.CanCancel)
+        super().__init__("Exporting Photos to GPKG", QgsTask.Flag.CanCancel)
         self.params = params
         self.iface = iface
         self.summary = None
@@ -61,11 +61,11 @@ class ExportPhotosTask(QgsTask):
             if skp > 0:
                 msg += f" ({skp} skipped — missing GPS)"
             self.iface.messageBar().pushMessage(
-                "Success", msg, level=Qgis.Success, duration=8
+                "Success", msg, level=Qgis.MessageLevel.Success, duration=8
             )
         elif self.isCanceled():
             self.iface.messageBar().pushMessage(
-                "Canceled", "Export was canceled.", level=Qgis.Warning, duration=5
+                "Canceled", "Export was canceled.", level=Qgis.MessageLevel.Warning, duration=5
             )
         else:
             QMessageBox.critical(
@@ -77,7 +77,7 @@ class ExportPhotosTask(QgsTask):
 
 class StripPhotosTask(QgsTask):
     def __init__(self, params, iface):
-        super().__init__("Removing Embedded Photos from GPKG", QgsTask.CanCancel)
+        super().__init__("Removing Embedded Photos from GPKG", QgsTask.Flag.CanCancel)
         self.params = params
         self.iface = iface
         self.table_name = None
@@ -109,7 +109,7 @@ class StripPhotosTask(QgsTask):
             self.iface.messageBar().pushMessage(
                 "Success",
                 "Embedded photos removed and GeoPackage compacted.",
-                level=Qgis.Success,
+                level=Qgis.MessageLevel.Success,
                 duration=6,
             )
         else:
@@ -122,7 +122,7 @@ class StripPhotosTask(QgsTask):
 
 class ExtractPhotosTask(QgsTask):
     def __init__(self, params, iface):
-        super().__init__("Extracting Photos from GPKG", QgsTask.CanCancel)
+        super().__init__("Extracting Photos from GPKG", QgsTask.Flag.CanCancel)
         self.params = params
         self.iface = iface
         self.count = 0
@@ -145,7 +145,7 @@ class ExtractPhotosTask(QgsTask):
             self.iface.messageBar().pushMessage(
                 "Success",
                 f"Extracted {self.count} photos to {self.params['output_folder']}.",
-                level=Qgis.Success,
+                level=Qgis.MessageLevel.Success,
                 duration=8,
             )
         else:
@@ -188,7 +188,7 @@ class PhotosToGpkgPlugin:
 
     def run_plugin(self):
         dialog = PhotosToGpkgDialog(self.iface.mainWindow())
-        if not dialog.exec_():
+        if not dialog.exec():
             return
 
         params = dialog.get_values()
@@ -204,5 +204,5 @@ class PhotosToGpkgPlugin:
 
         QgsApplication.taskManager().addTask(self.current_task)
         self.iface.messageBar().pushMessage(
-            "Running", msg, level=Qgis.Info, duration=4
+            "Running", msg, level=Qgis.MessageLevel.Info, duration=4
         )
