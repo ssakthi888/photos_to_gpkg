@@ -332,12 +332,14 @@ if layer:
 
 
 def _load_font(size):
+    font = None
     for font_name in ("arial.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf"):
         try:
-            return ImageFont.truetype(font_name, size)
-        except Exception:
-            continue
-    return ImageFont.load_default()
+            font = ImageFont.truetype(font_name, size)
+            break
+        except OSError:
+            font = None
+    return font or ImageFont.load_default()
 
 
 def _apply_watermark(img, text):
@@ -473,7 +475,7 @@ def configure_and_save_gpkg_style(
             "__SHOW_ATTR_TABLE__", str(bool(show_attr_table))
         )
         action = QgsAction(
-            QgsAction.GenericPython,
+            QgsAction.ActionType.GenericPython,
             "View Photo (Instant)",
             action_code,
             "",
@@ -485,7 +487,7 @@ def configure_and_save_gpkg_style(
 
     if html_form:
         form_config = layer.editFormConfig()
-        form_config.setLayout(QgsEditFormConfig.TabLayout)
+        form_config.setLayout(QgsEditFormConfig.EditorLayout.TabLayout)
         root = form_config.invisibleRootContainer()
         root.clear()
 
@@ -810,36 +812,32 @@ def extract_photos_from_gpkg(input_gpkg, output_folder, progress_callback=None):
     cur = conn.cursor()
     cur.execute("SELECT table_name FROM gpkg_contents WHERE data_type = 'features'")
     tables = [row[0] for row in cur.fetchall()]
-
-    target_tbl = None
-    has_filename = False
-    for tbl in tables:
-        cur.execute(f'PRAGMA table_info("{tbl}")')
-        cols = [row[1] for row in cur.fetchall()]
-        if "photo_blob" in cols:
-            target_tbl = tbl
-            has_filename = "filename" in cols
-            break
-
-    if not target_tbl:
-        conn.close()
-        raise ValueError("No 'photo_blob' column was found in the selected GeoPackage.")
-
-    select_sql = (
-        f'SELECT fid, filename, photo_blob FROM "{target_tbl}" WHERE photo_blob IS NOT NULL'
-        if has_filename
-        else f'SELECT fid, NULL, photo_blob FROM "{target_tbl}" WHERE photo_blob IS NOT NULL'
-    )
-    cur.execute(select_sql)
-    rows = cur.fetchall()
     conn.close()
 
-    total = max(1, len(rows))
+    target_layer = None
+    for tbl in tables:
+        lyr = QgsVectorLayer(f"{input_gpkg}|layername={tbl}", tbl, "ogr")
+        if lyr.isValid() and lyr.fields().indexOf("photo_blob") != -1:
+            target_layer = lyr
+            break
+
+    if target_layer is None:
+        raise ValueError("No 'photo_blob' column was found in the selected GeoPackage.")
+
+    has_filename = target_layer.fields().indexOf("filename") != -1
+    total = max(1, target_layer.featureCount())
     extracted = 0
-    for i, (fid, fname, blob) in enumerate(rows, start=1):
-        if not blob:
+
+    for i, feat in enumerate(target_layer.getFeatures(), start=1):
+        raw = feat["photo_blob"]
+        if not raw:
             continue
-        base = os.path.splitext(str(fname))[0] if fname else f"photo_{fid}"
+        blob = bytes(raw) if isinstance(raw, (QByteArray, bytearray)) else raw
+        if not isinstance(blob, bytes) or not blob:
+            continue
+
+        fname = feat["filename"] if has_filename else None
+        base = os.path.splitext(str(fname))[0] if fname else f"photo_{feat.id()}"
         out_path = os.path.join(output_folder, f"{base}.jpg")
         counter = 1
         while os.path.exists(out_path):
