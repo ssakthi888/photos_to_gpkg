@@ -1,0 +1,14 @@
+[general]
+name=Photos to GPKG
+qgisMinimumVersion=3.22
+description=Import geotagged photos into GeoPackages with optional compressed embedded photos, instant viewer, and bulk tools.
+version=1.0.0
+author=Sakthivel S
+email=sakthivelsivakumar888@gmail.com
+about=Extracts EXIF GPS coordinates from one or more photo folders (recursively) and exports a metadata-only GPKG, an embedded-photo GPKG with an instant native viewer (full screen, Prev/Next, attribute editing), or both. Also includes tools to strip embedded photos (with VACUUM) and bulk-extract photos back to JPG.
+category=Plugins
+icon=icon.png
+tags=geotagged, photos, gpkg, geopackage, exif, blob, viewer
+homepage=https://github.com/ssakthi888/photos_to_gpkg
+tracker=https://github.com/ssakthi888/photos_to_gpkg/issues
+repository=https://github.com/ssakthi888/photos_to_gpkg
