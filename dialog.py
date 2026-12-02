@@ -75,7 +75,7 @@ class PhotosToGpkgDialog(QDialog):
         self.cb_no_photos = QCheckBox("Export GPKG without photos (metadata only)")
         self.cb_no_photos.setChecked(True)
         self.gpkg_no_photos = QgsFileWidget()
-        self.gpkg_no_photos.setStorageMode(QgsFileWidget.SaveFile)
+        self.gpkg_no_photos.setStorageMode(QgsFileWidget.StorageMode.SaveFile)
         self.gpkg_no_photos.setFilter("GeoPackage (*.gpkg)")
         export_form.addRow(self.cb_no_photos)
         self.lbl_no_photos = QLabel("Output Path:")
@@ -84,7 +84,7 @@ class PhotosToGpkgDialog(QDialog):
         self.cb_with_photos = QCheckBox("Export GPKG with embedded photos (BLOB)")
         self.cb_with_photos.setChecked(True)
         self.gpkg_with_photos = QgsFileWidget()
-        self.gpkg_with_photos.setStorageMode(QgsFileWidget.SaveFile)
+        self.gpkg_with_photos.setStorageMode(QgsFileWidget.StorageMode.SaveFile)
         self.gpkg_with_photos.setFilter("GeoPackage (*.gpkg)")
         export_form.addRow(self.cb_with_photos)
         self.lbl_with_photos = QLabel("Output Path:")
@@ -93,7 +93,7 @@ class PhotosToGpkgDialog(QDialog):
         # Output folder (only used in Separate per folder mode)
         self.lbl_out_dir = QLabel("Output Directory:")
         self.out_dir_widget = QgsFileWidget()
-        self.out_dir_widget.setStorageMode(QgsFileWidget.GetDirectory)
+        self.out_dir_widget.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
         export_form.addRow(self.lbl_out_dir, self.out_dir_widget)
 
         self.cb_append = QCheckBox(
@@ -160,12 +160,12 @@ class PhotosToGpkgDialog(QDialog):
 
         strip_form = QFormLayout()
         self.strip_input_gpkg = QgsFileWidget()
-        self.strip_input_gpkg.setStorageMode(QgsFileWidget.GetFile)
+        self.strip_input_gpkg.setStorageMode(QgsFileWidget.StorageMode.GetFile)
         self.strip_input_gpkg.setFilter("GeoPackage (*.gpkg)")
         strip_form.addRow("Input Embedded GPKG:", self.strip_input_gpkg)
 
         self.strip_output_gpkg = QgsFileWidget()
-        self.strip_output_gpkg.setStorageMode(QgsFileWidget.SaveFile)
+        self.strip_output_gpkg.setStorageMode(QgsFileWidget.StorageMode.SaveFile)
         self.strip_output_gpkg.setFilter("GeoPackage (*.gpkg)")
         strip_form.addRow("Output Clean GPKG:", self.strip_output_gpkg)
         strip_layout.addLayout(strip_form)
@@ -187,12 +187,12 @@ class PhotosToGpkgDialog(QDialog):
 
         extract_form = QFormLayout()
         self.extract_input_gpkg = QgsFileWidget()
-        self.extract_input_gpkg.setStorageMode(QgsFileWidget.GetFile)
+        self.extract_input_gpkg.setStorageMode(QgsFileWidget.StorageMode.GetFile)
         self.extract_input_gpkg.setFilter("GeoPackage (*.gpkg)")
         extract_form.addRow("Input Embedded GPKG:", self.extract_input_gpkg)
 
         self.extract_output_dir = QgsFileWidget()
-        self.extract_output_dir.setStorageMode(QgsFileWidget.GetDirectory)
+        self.extract_output_dir.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
         extract_form.addRow("Output Photo Folder:", self.extract_output_dir)
         extract_layout.addLayout(extract_form)
         extract_layout.addStretch()
@@ -211,7 +211,7 @@ class PhotosToGpkgDialog(QDialog):
         self._toggle_inputs()
 
         self.buttons = QDialogButtonBox(
-            QDialogButtonBox.Ok | QDialogButtonBox.Cancel
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
         self.buttons.accepted.connect(self._validate_and_accept)
         self.buttons.rejected.connect(self.reject)
@@ -220,14 +220,14 @@ class PhotosToGpkgDialog(QDialog):
     def _add_folder(self):
         last_dir = self.settings.value(SETTINGS_PREFIX + "last_dir", "", type=str)
         dlg = QFileDialog(self, "Select One or More Photo Folders", last_dir)
-        dlg.setFileMode(QFileDialog.Directory)
-        dlg.setOption(QFileDialog.ShowDirsOnly, True)
-        dlg.setOption(QFileDialog.DontUseNativeDialog, True)
+        dlg.setFileMode(QFileDialog.FileMode.Directory)
+        dlg.setOption(QFileDialog.Option.ShowDirsOnly, True)
+        dlg.setOption(QFileDialog.Option.DontUseNativeDialog, True)
 
         for view in dlg.findChildren((QListView, QTreeView)):
-            view.setSelectionMode(QAbstractItemView.ExtendedSelection)
+            view.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 
-        if dlg.exec_():
+        if dlg.exec():
             selected = dlg.selectedFiles()
             existing = [
                 self.folder_list.item(i).text()
